@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRIBAL-SAFE | Habitation Decision Support</title>
+  <style>
+    :root {
+      --navy: #0a2342;
+      --navy-2: #163056;
+      --teal: #0e6e73;
+      --teal-soft: #e8f4f4;
+      --warn: #9a3412;
+      --warn-bg: #fff7ed;
+      --line: #cdd6e1;
+      --muted: #4d5d73;
+      --bg: #e8eef4;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+      background: #dfe6ee;
+      color: var(--navy);
+    }
+    .app {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      height: 100%;
+      width: 100%;
+      max-width: 100vw;
+      overflow: hidden;
+    }
+    .mast {
+      background: #06182e;
+      color: #9fb3c9;
+      font-size: 10px;
+      letter-spacing: .05em;
+      padding: 3px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .mast span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header {
+      background:
+        linear-gradient(180deg, rgba(12,39,72,.92), rgba(10,35,66,.96)),
+        repeating-linear-gradient(90deg, transparent 0 18px, rgba(62,196,200,.07) 18px 19px),
+        repeating-linear-gradient(0deg, transparent 0 10px, rgba(62,196,200,.05) 10px 11px),
+        #0a2342;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 16px;
+      border-bottom: 3px solid var(--teal);
+      min-width: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .emblem {
+      width: 44px; height: 44px; flex: 0 0 44px;
+      border: 1.5px solid #3ec4c8;
+      background: #08203a;
+      border-radius: 2px;
+      display: grid; place-items: center;
+    }
+    .emblem svg { display: block; }
+    .brand .kicker-line {
+      font-size: 9px;
+      letter-spacing: .16em;
+      font-weight: 800;
+      color: #7fd4d7;
+    }
+    .brand h1 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .brand h1 .mark { color: #fff; }
+    .brand h1 .hy { color: #3ec4c8; }
+    .brand h1 span { font-weight: 500; letter-spacing: .02em; color: #b7c7d9; font-size: 13px; }
+    .brand .mission { font-size: 11px; color: #9fb3c9; margin-top: 3px; }
+    .badge {
+      flex: 0 0 auto;
+      background: #f59e0b;
+      color: #1f1305;
+      border: 1px solid #d97706;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 10px;
+      letter-spacing: .07em;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .map-wrap, aside {
+      min-width: 0;
+      min-height: 0;
+    }
+    .map-wrap { padding: 8px 6px 8px 8px; }
+    aside { padding: 8px 8px 8px 2px; }
+    .map-card, .panel {
+      height: 100%;
+      max-height: 100%;
+      background: var(--card);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 2px rgba(10, 35, 66, .07);
+    }
+    .map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #f3f6f9;
+      font-size: 11px;
+      min-width: 0;
+    }
+    .map-toolbar div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map-toolbar strong { color: var(--navy); letter-spacing: .1em; }
+    .layer-tag {
+      position: absolute; left: 10px; top: 10px; z-index: 2;
+      background: rgba(10, 35, 66, .9);
+      color: #e8f4f4;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      padding: 5px 9px;
+      border-left: 3px solid #3ec4c8;
+    }
+    .demo-chip {
+      flex: 0 0 auto;
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #f5d38a;
+      padding: 2px 7px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      font-size: 10px;
+    }
+    .map-stage { flex: 1; min-height: 0; position: relative; background: #c5d1bc; overflow: hidden; }
+    .map-stage svg { width: 100%; height: 100%; display: block; }
+    .hab { cursor: pointer; }
+    .hab .hit { fill: transparent; }
+    .hab .halo { fill: #fff; }
+    .hab .ring, .hab .pulse { fill: none; stroke: transparent; }
+    .hab circle.pin {
+      fill: #1a7a7e;
+      stroke: #fff;
+      stroke-width: 2;
+    }
+    .hab:hover circle.pin { fill: #0e6e73; stroke-width: 2.6; }
+    .hab:hover .halo { stroke: #0e6e73; stroke-width: 1.5; }
+    .hab .num {
+      font-size: 10px;
+      font-family: "Segoe UI", sans-serif;
+      fill: #fff;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .hab .label-bg { fill: #fff; stroke: #c5ced8; stroke-width: 1; opacity: .92; }
+    .hab .label-txt {
+      font-size: 11px;
+      font-family: "Segoe UI", sans-serif;
+      fill: var(--navy);
+      font-weight: 650;
+      pointer-events: none;
+    }
+    .hab.selected { filter: drop-shadow(0 1px 2px rgba(10,35,66,.18)); }
+    .hab.selected circle.pin { fill: #c2410c; }
+    .hab.selected .halo { stroke: #c2410c; stroke-width: 2.2; fill: #fff7ed; }
+    .hab.selected .ring { stroke: #c2410c; stroke-width: 1.4; stroke-dasharray: 3 2; opacity: .9; }
+    .hab.selected .pulse {
+      stroke: #c2410c;
+      stroke-width: 1.4;
+      transform-origin: 0 0;
+      animation: pulse 2.4s ease-out infinite;
+    }
+    .hab.selected .label-bg { fill: #0a2342; stroke: #c2410c; opacity: 1; }
+    .hab.selected .label-txt { fill: #fff; font-weight: 800; }
+    @keyframes pulse {
+      0% { opacity: .45; }
+      70% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .north {
+      position: absolute; right: 10px; top: 10px;
+      width: 34px; text-align: center;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      padding: 5px 3px 3px;
+      font-size: 9px; font-weight: 800; color: var(--navy);
+      letter-spacing: .06em;
+    }
+    .scale {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      padding: 5px 7px;
+      font-size: 9px; color: var(--muted);
+    }
+    .scale-bar { width: 64px; height: 5px; margin-top: 3px; background: repeating-linear-gradient(90deg, #0a2342 0 16px, #fff 16px 32px); border: 1px solid #0a2342; }
+    .legend {
+      position: absolute;
+      left: 10px; bottom: 10px;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      font-size: 10px;
+      color: var(--muted);
+      max-width: 210px;
+    }
+    .legend b { color: var(--navy); display: block; margin-bottom: 4px; font-size: 10px; letter-spacing: .04em; }
+    .sw { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 0 1px #9aa8b8; flex: 0 0 8px; }
+    .panel { background: #f4f7fa; }
+    .panel-head {
+      flex: 0 0 auto;
+      padding: 10px 12px 9px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .kicker {
+      font-size: 9px;
+      letter-spacing: .16em;
+      font-weight: 800;
+      color: var(--teal);
+    }
+    .panel-head h2 { font-size: 17px; margin: 2px 0 2px; letter-spacing: .01em; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .priority-sticky {
+      margin-top: 7px;
+      border-left: 3px solid #c2410c;
+      background: var(--warn-bg);
+      padding: 6px 8px;
+    }
+    .priority-sticky strong { display: block; font-size: 9px; letter-spacing: .12em; color: #9a3412; margin-bottom: 2px; }
+    .priority-sticky p { font-size: 12px; line-height: 1.35; }
+    .stack {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: briefIn .22s ease;
+    }
+    @keyframes briefIn { from { opacity: .45; } to { opacity: 1; } }
+    section.block {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      transition: border-color .15s ease;
+    }
+    section.block:hover { border-color: #b7c4d4; }
+    .block h3 {
+      font-size: 10px;
+      letter-spacing: .12em;
+      color: var(--navy-2);
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e6ecf2;
+    }
+    .why { border-color: #b7d4d5; box-shadow: inset 3px 0 0 var(--teal); }
+    .why h3 { color: var(--teal); }
+    .row {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 7px;
+      align-items: flex-start;
+      padding: 4px 0;
+      font-size: 12px;
+    }
+    .ico {
+      width: 16px; height: 16px; margin-top: 1px;
+      border-radius: 50%;
+      background: var(--teal-soft);
+      color: var(--teal);
+      display: grid; place-items: center;
+      font-size: 8px; font-weight: 800;
+    }
+    .row span { color: var(--muted); font-size: 11px; display: block; line-height: 1.35; margin-top: 1px; }
+    .row b { font-weight: 700; }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      background: #f7fbfb;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+    .metric.wide { grid-column: 1 / -1; background: #fff; }
+    .metric em {
+      font-style: normal;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: #0e6e73;
+      background: #e8f4f4;
+      padding: 1px 5px;
+    }
+    .metric strong { display: block; font-size: 18px; margin: 3px 0 1px; letter-spacing: .02em; }
+    .metric.wide strong { font-size: 12px; font-weight: 650; line-height: 1.35; }
+    .metric span { font-size: 10px; color: var(--muted); display: block; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .cmp {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      padding: 6px 7px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .cmp em { font-style: normal; color: var(--muted); font-size: 9px; letter-spacing: .08em; font-weight: 800; display: block; margin-bottom: 3px; }
+    .sample-note { font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .confidence-scale { display: flex; gap: 3px; margin: 4px 0 6px; }
+    .lvl {
+      flex: 1; text-align: center;
+      font-size: 9px; font-weight: 800; letter-spacing: .04em;
+      padding: 4px 0;
+      border: 1px solid var(--line);
+      color: #8a97a8;
+      background: #f8fafc;
+    }
+    .lvl.on-high { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .lvl.on-mod { background: #ecfeff; color: #0e6e73; border-color: #99e6e8; }
+    .lvl.on-lim { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .conf-why { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .pill {
+      display: inline-block;
+      background: #e8f4f4;
+      color: var(--teal);
+      border: 1px solid #b7d4d5;
+      padding: 1px 6px;
+      font-size: 9px; font-weight: 800;
+      letter-spacing: .04em;
+      vertical-align: middle;
+    }
+    .next { margin: 0; padding-left: 16px; }
+    .next li { font-size: 12px; margin: 4px 0; color: var(--navy-2); }
+    .next-note { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+    .pathway {
+      border: 1px solid #b7d4d5;
+      background: #f4fbfb;
+      padding: 8px 10px;
+    }
+    .pathway h3 { color: var(--teal); }
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 10px 1fr 10px 1fr 10px 1.15fr;
+      gap: 2px;
+      align-items: stretch;
+    }
+    .flow-item {
+      text-align: center;
+      padding: 6px 4px;
+      background: #fff;
+      border: 1px solid #d5e4e5;
+      font-size: 9px;
+      line-height: 1.25;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    .flow-item span { display: block; font-weight: 500; color: var(--muted); font-size: 8px; margin-top: 2px; }
+    .flow-arrow { display: grid; place-items: center; color: #7aa8aa; font-size: 11px; }
+    .flow-item.human {
+      background: #0a2342;
+      border-color: #0a2342;
+      color: #fff;
+      box-shadow: inset 0 -2px 0 #3ec4c8;
+    }
+    .flow-item.human span { color: #9fe3e5; }
+    footer {
+      background: #0a2342;
+      border-top: 3px solid var(--teal);
+      font-size: 10px;
+      color: #c5d5e8;
+      padding: 6px 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 900px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100%; }
+      main { grid-template-columns: 1fr; }
+      .map-wrap { height: 52vh; }
+      .brand h1 { white-space: normal; }
+      footer { white-space: normal; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); height: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="mast">
+      <span>Decision-support console · Demonstration view</span>
+      <span>Not an operational GIS • No live feeds</span>
+    </div>
+    <header>
+      <div class="brand">
+        <div class="emblem" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 34 34">
+            <ellipse cx="17" cy="18" rx="13" ry="7" fill="none" stroke="#3ec4c8" stroke-width="0.8" opacity=".7"/>
+            <ellipse cx="17" cy="18" rx="8" ry="4" fill="none" stroke="#3ec4c8" stroke-width="0.8"/>
+            <line x1="6" y1="10" x2="28" y2="10" stroke="#1a4a6e" stroke-width="0.5"/>
+            <line x1="6" y1="16" x2="28" y2="16" stroke="#1a4a6e" stroke-width="0.5"/>
+            <line x1="6" y1="22" x2="28" y2="22" stroke="#1a4a6e" stroke-width="0.5"/>
+            <circle cx="11" cy="16" r="2.2" fill="#9fe3e5"/>
+            <circle cx="18" cy="12" r="2.2" fill="#9fe3e5"/>
+            <circle cx="23" cy="20" r="2.2" fill="#3ec4c8"/>
+            <path d="M11,16 L18,12 L23,20" fill="none" stroke="#9fe3e5" stroke-width="0.9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="kicker-line">SEE THE HAZARD · UNDERSTAND THE HABITATION · SUPPORT THE DECISION</div>
+          <h1><span class="mark">TRIBAL</span><span class="hy">-</span><span class="mark">SAFE</span> <span>| Habitation Decision Support</span></h1>
+          <p class="mission">Habitation-level evidence for better-informed disaster decisions</p>
+        </div>
+      </div>
+      <div class="badge">PROTOTYPE — SAMPLE DATA</div>
+    </header>
+
+    <main>
+      <div class="map-wrap">
+        <div class="map-card">
+          <div class="map-toolbar">
+            <div><strong>HABITATION EXPOSURE VIEW</strong> · Sample district · 5 habitations (illustrative)</div>
+            <span class="demo-chip">DEMO / SAMPLE DATA</span>
+          </div>
+          <div class="map-stage">
+            <div class="layer-tag">HABITATION EXPOSURE VIEW</div>
+            <svg viewBox="0 0 720 520" preserveAspectRatio="xMidYMid meet" aria-label="Sample district map">
+              <defs>
+                <pattern id="forest" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <rect width="10" height="10" fill="#c9dbc0"/>
+                  <circle cx="2" cy="3" r="1.2" fill="#adc9a0"/>
+                </pattern>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#b7c4b0" stroke-width="0.6"/>
+                </pattern>
+                <pattern id="slope" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="#b7a078" stroke-width="1.2" opacity=".45"/>
+                </pattern>
+              </defs>
+              <rect width="720" height="520" fill="#c9d6bc"/>
+              <rect width="720" height="520" fill="url(#grid)" opacity=".5"/>
+              <path d="M40,40 L680,50 L690,470 L55,480 Z" fill="#edf3f0" stroke="#5f7380" stroke-width="2.2"/>
+              <ellipse cx="190" cy="160" rx="95" ry="58" fill="none" stroke="#8aa08a" stroke-width="1.1" opacity=".7"/>
+              <ellipse cx="190" cy="160" rx="62" ry="36" fill="none" stroke="#8aa08a" stroke-width="1.1" opacity=".7"/>
+              <ellipse cx="520" cy="170" rx="88" ry="50" fill="none" stroke="#8aa08a" stroke-width="1.1" opacity=".65"/>
+              <ellipse cx="520" cy="170" rx="52" ry="28" fill="none" stroke="#8aa08a" stroke-width="1.1" opacity=".65"/>
+              <path d="M80,70 L300,90 L280,250 L90,240 Z" fill="url(#forest)" opacity=".9"/>
+              <path d="M430,80 L650,95 L640,240 L410,210 Z" fill="url(#forest)"/>
+              <path d="M70,300 L250,290 L320,450 L80,440 Z" fill="#d5e4c8"/>
+              <path d="M210,250 L310,300 L280,380 L200,340 Z" fill="url(#slope)"/>
+              <path d="M100,175 C190,198 250,268 292,355 C330,420 405,448 525,422 C590,400 640,330 628,255 L610,268 C590,330 540,390 500,405 C390,430 330,400 290,340 C250,270 190,215 110,198 Z"
+                    fill="#7eb0b8" opacity=".22"/>
+              <path d="M90,180 C180,200 240,260 280,360 C320,430 400,460 520,430 C600,410 650,340 640,250"
+                    fill="none" stroke="#7eb0b8" stroke-width="10" opacity=".55"/>
+              <path d="M90,180 C180,200 240,260 280,360 C320,430 400,460 520,430 C600,410 650,340 640,250"
+                    fill="none" stroke="#4f8f98" stroke-width="3"/>
+              <path d="M60,380 L220,300 L360,250 L520,180 L660,160" fill="none" stroke="#c4b49a" stroke-width="4"/>
+              <path d="M220,300 L240,420" fill="none" stroke="#c4b49a" stroke-width="3" stroke-dasharray="6 5"/>
+              <path d="M168,168 L268,312 L430,392 L502,268 L548,148" fill="none" stroke="#0e6e73" stroke-width="1" stroke-dasharray="3 5" opacity=".35"/>
+              <text x="360" y="36" text-anchor="middle" fill="#5b6b80" font-size="12" font-family="Segoe UI">SAMPLE DISTRICT BOUNDARY — FICTIONAL</text>
+
+              <g class="hab selected" data-id="h1" transform="translate(168,168)">
+                <circle class="hit" r="24"/>
+                <circle class="pulse" r="22"/>
+                <circle class="ring" r="18"/>
+                <circle class="halo" r="16"/>
+                <circle class="pin" r="11"/>
+                <text class="num" y="0.5">1</text>
+                <rect class="label-bg" x="22" y="-12" width="128" height="24" rx="2"/>
+                <text class="label-txt" x="30" y="5">1  Bhimkheda Hamlet</text>
+              </g>
+              <g class="hab" data-id="h2" transform="translate(268,312)">
+                <circle class="hit" r="24"/>
+                <circle class="pulse" r="22"/>
+                <circle class="ring" r="18"/>
+                <circle class="halo" r="16"/>
+                <circle class="pin" r="11"/>
+                <text class="num" y="0.5">2</text>
+                <rect class="label-bg" x="22" y="-12" width="102" height="24" rx="2"/>
+                <text class="label-txt" x="30" y="5">2  Dungri Pada</text>
+              </g>
+              <g class="hab" data-id="h3" transform="translate(430,392)">
+                <circle class="hit" r="24"/>
+                <circle class="pulse" r="22"/>
+                <circle class="ring" r="18"/>
+                <circle class="halo" r="16"/>
+                <circle class="pin" r="11"/>
+                <text class="num" y="0.5">3</text>
+                <rect class="label-bg" x="22" y="-12" width="96" height="24" rx="2"/>
+                <text class="label-txt" x="30" y="5">3  Korku Tola</text>
+              </g>
+              <g class="hab" data-id="h4" transform="translate(548,148)">
+                <circle class="hit" r="24"/>
+                <circle class="pulse" r="22"/>
+                <circle class="ring" r="18"/>
+                <circle class="halo" r="16"/>
+                <circle class="pin" r="11"/>
+                <text class="num" y="0.5">4</text>
+                <rect class="label-bg" x="-120" y="-12" width="96" height="24" rx="2"/>
+                <text class="label-txt" x="-112" y="5">4  Sargiguda</text>
+              </g>
+              <g class="hab" data-id="h5" transform="translate(502,268)">
+                <circle class="hit" r="24"/>
+                <circle class="pulse" r="22"/>
+                <circle class="ring" r="18"/>
+                <circle class="halo" r="16"/>
+                <circle class="pin" r="11"/>
+                <text class="num" y="0.5">5</text>
+                <rect class="label-bg" x="22" y="-12" width="100" height="24" rx="2"/>
+                <text class="label-txt" x="30" y="5">5  Jhariaghat</text>
+              </g>
+            </svg>
+            <div class="north">▲<br>N</div>
+            <div class="scale">Indicative scale (sample)<div class="scale-bar"></div></div>
+            <div class="legend">
+              <b>Map legend (sample)</b>
+              <div class="sw"><span class="dot" style="background:#0e6e73"></span> Sample habitation</div>
+              <div class="sw"><span class="dot" style="background:#c2410c"></span> Selected habitation</div>
+              <div class="sw"><span class="dot" style="background:#c9dbc0;box-shadow:0 0 0 1px #8aa08a"></span> Forest / land cover (illustrative)</div>
+              <div class="sw"><span class="dot" style="background:#b7a078"></span> Slope zone (illustrative)</div>
+              <div class="sw"><span class="dot" style="background:#4f8f98"></span> Stream / flood margin (illustrative)</div>
+              <div class="sw"><span class="dot" style="background:#c4b49a"></span> Fair-weather road</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel" id="insight"></div>
+      </aside>
+    </main>
+
+    <footer>
+      Demonstration prototype • Sample data • Supports, not replaces, government and expert decision-making.
+    </footer>
+  </div>
+
+  <script>
+    const HABITATIONS = {
+      h1: {
+        name: "Bhimkheda Hamlet",
+        place: "Upper catchment · Demo Block A",
+        priority: "Seasonal isolation during monsoon; single-track approach.",
+        why: [
+          ["Hazard exposure", "Located on sample flood-margin terrace beside an unregulated stream."],
+          ["Vulnerability indicator", "Forest-dependent households with limited surplus stores (sample)."],
+          ["Historical incident indicator", "Repeated monsoon cut-off noted in sample incident log (illustrative)."],
+          ["Accessibility constraint", "One fair-weather track; no all-weather alternative in this demo."]
+        ],
+        who: [
+          ["Potentially exposed population", "About 180 residents (sample count)"],
+          ["Vulnerable households", "42 households, including several elderly-headed (sample)"],
+          ["Critical facilities", "Anganwadi shed; no resident health sub-centre (sample)"]
+        ],
+        access: [
+          ["Road connectivity", "Seasonal / fair-weather only (sample)"],
+          ["Healthcare access", "Nearest PHC shown as ~22 km by track (sample)"],
+          ["Shelter/access considerations", "Block shelter reachable only after stream crossing (sample)"]
+        ],
+        hist: {
+          prev: ["Approach: seasonal", "Shelter: none in hamlet", "Health outreach: irregular"],
+          curr: ["Approach: still seasonal", "Shelter: shared schoolroom identified", "Health outreach: quarterly (sample)"]
+        },
+        conf: { level: "Moderate", why: "Indicative sample notes only; not field-verified in this prototype." }
+      },
+      h2: {
+        name: "Dungri Pada",
+        place: "Mid-slope settlement · Demo Block A",
+        priority: "Steep approach and slope movement during heavy rain (sample context).",
+        why: [
+          ["Hazard exposure", "Sample slope zone with loose overburden after prolonged rain."],
+          ["Vulnerability indicator", "Houses on cut platforms; limited retaining structures (sample)."],
+          ["Historical incident indicator", "Track blockage after intense rain in sample year-on-year notes."],
+          ["Accessibility constraint", "Steep footpath plus one jeepable stretch in dry months."]
+        ],
+        who: [
+          ["Potentially exposed population", "About 95 residents (sample count)"],
+          ["Vulnerable households", "21 households on outer slope (sample)"],
+          ["Critical facilities", "Handpump cluster; primary school 1.5 km downhill (sample)"]
+        ],
+        access: [
+          ["Road connectivity", "Jeepable in dry season (sample)"],
+          ["Healthcare access", "Nearest CHC shown as ~31 km (sample)"],
+          ["Shelter/access considerations", "School used as interim gathering point (sample)"]
+        ],
+        hist: {
+          prev: ["Slope protection: none", "Path: unimproved", "Water: one source"],
+          curr: ["Slope protection: check-wall (sample)", "Path: partial stone pitching", "Water: two sources"]
+        },
+        conf: { level: "Moderate", why: "Slope context is illustrative; no geotechnical survey is included here." }
+      },
+      h3: {
+        name: "Korku Tola",
+        place: "Riverine belt · Demo Block B",
+        priority: "Low-lying habitations along the sample stream corridor.",
+        why: [
+          ["Hazard exposure", "Occupies sample low bank; water-logging after peak flow."],
+          ["Vulnerability indicator", "High share of kutcha dwellings in this demo set."],
+          ["Historical incident indicator", "Inundation of fields recorded in sample seasonal notes."],
+          ["Accessibility constraint", "Bridge is a causeway; overtopped in high flow (sample)."]
+        ],
+        who: [
+          ["Potentially exposed population", "About 260 residents (sample count)"],
+          ["Vulnerable households", "58 households in the lower lane (sample)"],
+          ["Critical facilities", "PDS outlet; temple courtyard as gathering space (sample)"]
+        ],
+        access: [
+          ["Road connectivity", "Causeway-dependent (sample)"],
+          ["Healthcare access", "Sub-centre ~9 km when causeway is open (sample)"],
+          ["Shelter/access considerations", "Panchayat building on higher ground ~2 km (sample)"]
+        ],
+        hist: {
+          prev: ["Causeway: unraised", "Warning: informal", "Shelter: distant"],
+          curr: ["Causeway: still unraised", "Warning: village volunteer list", "Shelter: panchayat assigned (sample)"]
+        },
+        conf: { level: "Moderate", why: "Seasonal water-logging notes are sample/illustrative, not a flood model." }
+      },
+      h4: {
+        name: "Sargiguda",
+        place: "Forest fringe · Demo Block C",
+        priority: "Remote fringe habitation with long evacuation travel time (sample).",
+        why: [
+          ["Hazard exposure", "Sample dry-season fire fringe and heat-stress context."],
+          ["Vulnerability indicator", "Dispersed hamlets; limited stored water (sample)."],
+          ["Historical incident indicator", "Access delay during a sample summer closure of the forest track."],
+          ["Accessibility constraint", "Forest track closed seasonally in this demo narrative."]
+        ],
+        who: [
+          ["Potentially exposed population", "About 120 residents (sample count)"],
+          ["Vulnerable households", "27 scattered dwellings (sample)"],
+          ["Critical facilities", "Solar pump; no all-weather clinic (sample)"]
+        ],
+        access: [
+          ["Road connectivity", "Forest track, seasonal closure (sample)"],
+          ["Healthcare access", "District hospital corridor ~40 km (sample)"],
+          ["Shelter/access considerations", "Ashram school campus ~8 km (sample)"]
+        ],
+        hist: {
+          prev: ["Track: unmapped", "Water: tanker-dependent", "Preparedness: none logged"],
+          curr: ["Track: GPS-traced (sample)", "Water: solar pump added", "Preparedness: mock drill noted"]
+        },
+        conf: { level: "Limited", why: "Remote fringe setting in this demo; seasonal access notes are incomplete sample records." }
+      },
+      h5: {
+        name: "Jhariaghat",
+        place: "Ridge saddle · Demo Block C",
+        priority: "Long last-mile to healthcare and all-weather road (sample).",
+        why: [
+          ["Hazard exposure", "Windward ridge; sample notes of storm damage to roofs."],
+          ["Vulnerability indicator", "High travel time for medical referral (sample)."],
+          ["Historical incident indicator", "Ambulance turn-back at ghat in sample case note."],
+          ["Accessibility constraint", "Narrow ghat; no night movement in this demo."]
+        ],
+        who: [
+          ["Potentially exposed population", "About 150 residents (sample count)"],
+          ["Vulnerable households", "33 households along the saddle (sample)"],
+          ["Critical facilities", "Community hall; primary school (sample)"]
+        ],
+        access: [
+          ["Road connectivity", "Narrow ghat, daylight only (sample)"],
+          ["Healthcare access", "Referral hospital ~36 km (sample)"],
+          ["Shelter/access considerations", "Community hall on site (sample)"]
+        ],
+        hist: {
+          prev: ["Ghat: unmetalled", "Hall: unused", "Night access: none"],
+          curr: ["Ghat: partial metalling (sample)", "Hall: designated gathering point", "Night access: still none"]
+        },
+        conf: { level: "Limited", why: "Last-mile access is described from a sample case note, not a verified travel-time survey." }
+      }
+    };
+
+    const insight = document.getElementById("insight");
+
+    function rows(items) {
+      return items.map(([t, d], i) => `
+        <div class="row">
+          <div class="ico">${i + 1}</div>
+          <div><b>${t}</b><span>${d}</span></div>
+        </div>`).join("");
+    }
+
+    function whoCards(who) {
+      const pop = (who[0][1].match(/\d+/) || ["—"])[0];
+      const hh = (who[1][1].match(/\d+/) || ["—"])[0];
+      return `
+        <div class="metrics">
+          <div class="metric"><em>SAMPLE</em><strong>${pop}</strong><span>Potentially exposed population</span></div>
+          <div class="metric"><em>SAMPLE</em><strong>${hh}</strong><span>Vulnerable households</span></div>
+          <div class="metric wide"><em>DEMO</em><strong>${who[2][1]}</strong><span>Critical facilities</span></div>
+        </div>`;
+    }
+
+    function render(id) {
+      const h = HABITATIONS[id];
+      const lv = h.conf.level;
+      insight.innerHTML = `
+        <div class="panel-head">
+          <div class="kicker">HABITATION INSIGHT</div>
+          <h2>${h.name}</h2>
+          <div class="sub">${h.place} · DEMO / SAMPLE DATA</div>
+          <div class="priority-sticky">
+            <strong>PRIORITY ATTENTION</strong>
+            <p>${h.priority}</p>
+          </div>
+        </div>
+        <div class="stack">
+          <section class="block why">
+            <h3>WHY THIS PLACE?</h3>
+            ${rows(h.why)}
+          </section>
+          <section class="block">
+            <h3>WHO MAY BE AFFECTED?</h3>
+            ${whoCards(h.who)}
+          </section>
+          <section class="block">
+            <h3>ACCESS BURDEN</h3>
+            ${rows(h.access)}
+          </section>
+          <section class="block">
+            <h3>HISTORICAL CHANGE</h3>
+            <div class="compare">
+              <div class="cmp"><em>PREVIOUS OBSERVATION (SAMPLE)</em>${h.hist.prev.map(x => `<div>• ${x}</div>`).join("")}</div>
+              <div class="cmp"><em>CURRENT OBSERVATION (SAMPLE)</em>${h.hist.curr.map(x => `<div>• ${x}</div>`).join("")}</div>
+            </div>
+            <div class="sample-note">Illustrative comparison only — not a measured time series.</div>
+          </section>
+          <section class="block">
+            <h3>DATA CONFIDENCE</h3>
+            <div class="confidence-scale">
+              <div class="lvl${lv === "High" ? " on-high" : ""}">High</div>
+              <div class="lvl${lv === "Moderate" ? " on-mod" : ""}">Moderate</div>
+              <div class="lvl${lv === "Limited" ? " on-lim" : ""}">Limited</div>
+            </div>
+            <div class="conf-why">${h.conf.why} <span class="pill">SAMPLE ONLY</span></div>
+          </section>
+          <section class="block">
+            <h3>RECOMMENDED NEXT ASSESSMENT</h3>
+            <ul class="next">
+              <li>Field verification</li>
+              <li>Accessibility assessment</li>
+              <li>Review preparedness / relocation options where appropriate</li>
+            </ul>
+            <p class="next-note">These are prompts for further assessment. They are not automatic decisions and do not replace authority or expert review.</p>
+          </section>
+          <section class="block pathway">
+            <h3>EVIDENCE → ASSESSMENT</h3>
+            <div class="flow">
+              <div class="flow-item">Evidence collected<span>Sample indicators</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-item">Habitation insight<span>This brief</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-item">Further assessment<span>Recommended</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-item human">Authority / expert review<span>Human decision</span></div>
+            </div>
+          </section>
+        </div>
+      `;
+      insight.scrollTop = 0;
+    }
+
+    document.querySelectorAll(".hab").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".hab").forEach((n) => n.classList.remove("selected"));
+        el.classList.add("selected");
+        render(el.dataset.id);
+      });
+    });
+
+    render("h1");
+  </script>
+</body>
+</html>
